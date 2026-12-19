@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Bhagam Bhaag — The Great Neta Dash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- 1. ASSET LOADING SCREEN -->
+    <section id="screen-loading" class="screen active">
+      <div class="bg-stripes"></div>
+      <div class="loading-card">
+        <div class="badge-pill">SATIRE EDITION</div>
+        <h1 class="game-logo loading-logo">
+          <span class="logo-top">BHAGAM</span>
+          <span class="logo-bottom">BHAAG!</span>
+        </h1>
+        <p class="loading-tagline">THE GREAT NETA DASH</p>
+
+        <div class="loader-track">
+          <div id="loader-fill" class="loader-fill" style="width: 0%"></div>
+        </div>
+        <div class="loader-meta">
+          <span id="loader-status">Initializing campaign trail...</span>
+          <span id="loader-percent">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TITLE SCREEN -->
+    <section id="screen-title" class="screen">
+      <div class="bg-stripes"></div>
+      <div class="skyline-silhouette"></div>
+
+      <header class="top-bar">
+        <div class="score-pill">
+          <span class="pill-icon">🏆</span>
+          <span>BEST: <strong id="title-highscore">0</strong></span>
+        </div>
+        <div class="top-bar-actions">
+          <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings">⚙️</button>
+          <button id="btn-sound" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        </div>
+      </header>
+
+      <main class="title-layout">
+        <div class="title-hero-block">
+          <div class="badge-pill">3-LANE ENDLESS RUNNER</div>
+          <h1 class="game-logo">
+            <span class="logo-top">BHAGAM</span>
+            <span class="logo-bottom">BHAAG!</span>
+          </h1>
+          <p class="title-subtitle">Dodge barriers, grab votes &amp; outrun the media!</p>
+
+          <div class="title-actions">
+            <button id="btn-play" class="btn-arcade btn-primary">
+              <span>▶</span> PLAY NOW
+            </button>
+            <button id="btn-open-select" class="btn-arcade btn-secondary">
+              <span>🎭</span> SELECT NETA
+            </button>
+          </div>
+          <p class="controls-hint">Controls: ← → / Swipe Lanes • ↑ / Space Jump • ↓ Slide</p>
+        </div>
+
+        <div class="title-showcase">
+          <div class="burst-ring"></div>
+          <img id="title-character-img" class="hero-sprite-float" alt="Selected Neta" />
+          <canvas id="title-3d-canvas" class="hero-3d-canvas hidden"></canvas>
+          <div class="selected-banner">
+            <span id="title-character-name">NAMO</span>
+            <small id="title-character-role">The Mic-Drop Maestro</small>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- 3. CHARACTER SELECTION SCREEN -->
+    <section id="screen-select" class="screen">
+      <div class="bg-stripes"></div>
+      <header class="top-bar">
+        <button id="btn-select-back" class="btn-arcade btn-small">← BACK</button>
+        <h2 class="screen-heading">CHOOSE YOUR NETA</h2>
+        <div class="score-pill">
+          <span class="pill-icon">🪙</span>
+          <span id="select-total-coins">0</span>
+        </div>
+      </header>
+
+      <main class="select-layout">
+        <!-- Spotlight Panel -->
+        <div class="spotlight-panel" id="spotlight-panel">
+          <div class="spotlight-visual">
+            <div class="spotlight-glow" id="spotlight-glow"></div>
+            <img id="spotlight-img" class="spotlight-sprite" alt="Character Preview" />
+            <canvas id="spotlight-3d-canvas" class="spotlight-3d-canvas hidden"></canvas>
+          </div>
+
+          <div class="spotlight-info">
+            <div class="char-tag" id="spotlight-tag">SAFFRON SPRINTER</div>
+            <h3 class="char-name" id="spotlight-name">NAMO</h3>
+            <p class="char-quote" id="spotlight-quote">"Mitron, Full Speed Ahead!"</p>
+            <p class="char-desc" id="spotlight-desc"></p>
+
+            <div class="stats-grid">
+              <div class="stat-row">
+                <span>SPEED</span>
+                <div class="stat-bar"><div id="stat-speed" class="stat-fill"></div></div>
+              </div>
+              <div class="stat-row">
+                <span>AGILITY</span>
+                <div class="stat-bar"><div id="stat-agility" class="stat-fill"></div></div>
+              </div>
+              <div class="stat-row">
+                <span>SWAG</span>
+                <div class="stat-bar"><div id="stat-swag" class="stat-fill"></div></div>
+              </div>
+            </div>
+
+            <div class="perk-box">
+              <span class="perk-label">SPECIAL PERK:</span>
+              <span id="spotlight-perk">+10% Score Multiplier</span>
+            </div>
+
+            <button id="btn-start-run" class="btn-arcade btn-primary btn-full">
+              <span>⚡</span> RUN WITH <span id="btn-start-name">NAMO</span>!
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Character Roster -->
+        <div class="roster-grid" id="roster-grid" role="listbox" aria-label="Character Roster">
+          <!-- Populated by main.js -->
+        </div>
+      </main>
+    </section>
+
+    <!-- 4. GAMEPLAY SCREEN -->
+    <section id="screen-game" class="screen">
+      <canvas id="game-canvas"></canvas>
+      <canvas id="game-3d-canvas" class="game-3d-canvas hidden"></canvas>
+
+      <div class="game-hud">
+        <div class="hud-left">
+          <div class="hud-chip">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-val">0</span>
+          </div>
+          <div class="hud-chip coin-chip">
+            <span class="pill-icon">🪙</span>
+            <span id="hud-coins" class="hud-val">0</span>
+          </div>
+        </div>
+
+        <div class="hud-center" id="hud-powerups"></div>
+
+        <div class="hud-right">
+          <button id="btn-daynight" class="icon-btn" title="Switch Day / Night (N)" aria-label="Toggle Day or Night">☀️</button>
+          <button id="btn-pause" class="icon-btn" title="Pause (P)" aria-label="Pause">⏸</button>
+        </div>
+      </div>
+
+      <!-- Touch Controls (shown on touch devices) -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch Controls">
+        <div class="touch-group touch-left">
+          <button id="touch-btn-left" class="touch-btn" type="button" aria-label="Move Left">◀</button>
+          <button id="touch-btn-right" class="touch-btn" type="button" aria-label="Move Right">▶</button>
+        </div>
+        <div class="touch-group touch-right">
+          <button id="touch-btn-jump" class="touch-btn touch-btn-action" type="button" aria-label="Jump">▲</button>
+          <button id="touch-btn-slide" class="touch-btn touch-btn-action" type="button" aria-label="Slide">▼</button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="modal-overlay hidden">
+        <div class="modal-card">
+          <h2 class="modal-title">RALLY PAUSED</h2>
+          <p class="modal-sub">Catch your breath before the next sprint!</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn-arcade btn-primary">▶ RESUME</button>
+            <button id="btn-pause-settings" class="btn-arcade btn-secondary">⚙️ SETTINGS</button>
+            <button id="btn-pause-select" class="btn-arcade btn-secondary">🎭 SWITCH NETA</button>
+            <button id="btn-pause-quit" class="btn-arcade btn-small">🏠 TITLE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="overlay-gameover" class="modal-overlay hidden">
+        <div class="modal-card gameover-card">
+          <div class="badge-pill" id="gameover-badge">ELECTION BREAK!</div>
+          <h2 class="modal-title">WIPEOUT!</h2>
+          <p class="modal-sub" id="gameover-quip">"Breaking News: Neta tripped on a mic cord!"</p>
+
+          <div class="results-grid">
+            <div class="result-box">
+              <span>SCORE</span>
+              <strong id="final-score">0</strong>
+            </div>
+            <div class="result-box">
+              <span>VOTES (COINS)</span>
+              <strong id="final-coins">0</strong>
+            </div>
+            <div class="result-box">
+              <span>BEST</span>
+              <strong id="final-best">0</strong>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-retry" class="btn-arcade btn-primary">🔄 RUN AGAIN</button>
+            <button id="btn-gameover-select" class="btn-arcade btn-secondary">🎭 SWITCH NETA</button>
+            <button id="btn-gameover-title" class="btn-arcade btn-small">🏠 TITLE</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings Overlay (accessible from Title & Pause) -->
+    <div id="overlay-settings" class="modal-overlay settings-overlay hidden">
+      <div class="modal-card settings-card">
+        <h2 class="modal-title">SETTINGS</h2>
+        <p class="modal-sub">Customize your campaign run</p>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Speak Reporter Dialogs</strong>
+              <small>Hindi voice TTS for chasing reporters</small>
+            </div>
+            <button id="toggle-speak-reporters" class="toggle-pill on" type="button" aria-pressed="true">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Mobile Control Buttons</strong>
+              <small>On-screen ◀ ▶ ▲ ▼ arcade buttons</small>
+            </div>
+            <button id="toggle-mobile-controls" class="toggle-pill on" type="button" aria-pressed="true">ON</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-settings-close" class="btn-arcade btn-primary">✓ DONE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/namo3d.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

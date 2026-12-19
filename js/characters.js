@@ -1,0 +1,62 @@
+window.CHARACTERS = [
+  {
+    id: 'namo',
+    name: 'NAMO',
+    role: 'The Mic-Drop Maestro',
+    tag: 'SAFFRON SPRINTER',
+    quote: '"Mitron, Full Speed Ahead!"',
+    desc: 'Fueled by endless rallies and dramatic pauses. Never misses a camera angle even at 120 km/h.',
+    color: '#ff7a18',
+    accent: '#ffd426',
+    image: 'assets/characters/namo.jpg',
+    stats: { speed: 92, agility: 80, swag: 98 },
+    perk: 'scoreMultiplier',
+    perkLabel: '+15% Score Multiplier on every run',
+    quip: '"Breaking News: Namo paused for a selfie mid-sprint!"'
+  },
+  {
+    id: 'raga',
+    name: 'RAGA',
+    role: 'The Youthful Sprinter',
+    tag: 'CROSS-COUNTRY DASHER',
+    quote: '"Yatra Mode: 100% Energy!"',
+    desc: 'Always on a cross-country marathon with rolled-up sleeves and boundless optimism.',
+    color: '#2d8cff',
+    accent: '#6be5ff',
+    image: 'assets/characters/raga.jpg',
+    stats: { speed: 86, agility: 92, swag: 85 },
+    perk: 'coinMagnet',
+    perkLabel: 'Built-in Vote Magnet (wider coin pickup)',
+    quip: '"Breaking News: Raga stopped to debate a traffic cone!"'
+  },
+  {
+    id: 'deede',
+    name: 'DEEDE',
+    role: 'The Chappal Express',
+    tag: 'TRACK TORNADO',
+    quote: '"Khela Hobe on the Tracks!"',
+    desc: 'Outruns express trains in iconic rubber chappals with unmatched lane-switching reflexes.',
+    color: '#19a974',
+    accent: '#7ef2c8',
+    image: 'assets/characters/deede.jpg',
+    stats: { speed: 88, agility: 96, swag: 90 },
+    perk: 'quickReflex',
+    perkLabel: 'Fast Jump & Slide recovery speed',
+    quip: '"Breaking News: Deede declared a rematch against the barrier!"'
+  },
+  {
+    id: 'baba',
+    name: 'BABA',
+    role: 'The Saffron Bulldozer',
+    tag: 'UNSTOPPABLE FORCE',
+    quote: '"No Obstacles Allowed!"',
+    desc: 'Shades on, sneakers laced, and zero patience for roadblocks. Clears the path with sheer aura.',
+    color: '#e65100',
+    accent: '#ffb300',
+    image: 'assets/characters/baba.jpg',
+    stats: { speed: 90, agility: 82, swag: 95 },
+    perk: 'startShield',
+    perkLabel: 'Starts every run with a 1-hit VIP Shield',
+    quip: '"Breaking News: Baba renamed the obstacle after himself!"'
+  }
+];
