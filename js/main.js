@@ -161,20 +161,23 @@
   const overlayGameOver = document.getElementById('overlay-gameover');
 
   const game = new window.BhagamGame(document.getElementById('game-canvas'), {
-    onHudUpdate: ({ score, coins, shield, magnet, boost }) => {
+    onHudUpdate: ({ score, coins, shield, magnet, boost, devMode }) => {
       document.getElementById('hud-score').textContent = score.toLocaleString();
       document.getElementById('hud-coins').textContent = coins.toLocaleString();
 
       const puContainer = document.getElementById('hud-powerups');
       puContainer.innerHTML = '';
+      if (devMode) {
+        puContainer.innerHTML += '<span class="powerup-pill devmode-pill" title="Dev Mode" aria-label="Dev Mode">🛠️</span>';
+      }
       if (shield) {
-        puContainer.innerHTML += '<span class="powerup-pill">🛡️ VIP SHIELD</span>';
+        puContainer.innerHTML += '<span class="powerup-pill" title="VIP Shield" aria-label="VIP Shield">🛡️</span>';
       }
       if (magnet > 0) {
-        puContainer.innerHTML += `<span class="powerup-pill">🧲 MAGNET ${magnet}s</span>`;
+        puContainer.innerHTML += `<span class="powerup-pill" title="Magnet" aria-label="Magnet">🧲 ${magnet}s</span>`;
       }
       if (boost > 0) {
-        puContainer.innerHTML += `<span class="powerup-pill">⚡ 2X BOOST ${boost}s</span>`;
+        puContainer.innerHTML += `<span class="powerup-pill" title="2X Boost" aria-label="2X Boost">⚡ ${boost}s</span>`;
       }
     },
     onTogglePause: () => {
@@ -357,6 +360,52 @@
     }
   });
 
+  // Wire Dev Mode overlay (?devmode=01)
+  const overlayDevMode = document.getElementById('overlay-devmode');
+  const devModeForm = document.getElementById('devmode-form');
+  const devModeInput = document.getElementById('devmode-password');
+  const devModeError = document.getElementById('devmode-error');
+  const devModeSub = document.getElementById('devmode-sub');
+  const btnDevModeCancel = document.getElementById('btn-devmode-cancel');
+
+  function openDevModePrompt(message) {
+    if (game.running && !game.paused) {
+      game.togglePause();
+      overlayPause.classList.remove('hidden');
+    }
+    devModeSub.textContent = message || 'Enter password to bypass obstacles for 1 hour';
+    devModeInput.value = '';
+    devModeError.textContent = '';
+    devModeError.classList.add('hidden');
+    overlayDevMode.classList.remove('hidden');
+    setTimeout(() => devModeInput.focus(), 50);
+  }
+
+  devModeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    window.sfx.click();
+    devModeError.classList.add('hidden');
+    try {
+      const ok = await window.DevMode.verifyPassword(devModeInput.value);
+      if (ok) {
+        window.DevMode.grantSession();
+      } else {
+        devModeError.textContent = 'Incorrect password. Access denied.';
+        devModeError.classList.remove('hidden');
+        devModeInput.select();
+      }
+    } catch (err) {
+      devModeError.textContent = err && err.message ? err.message : 'Verification failed.';
+      devModeError.classList.remove('hidden');
+    }
+  });
+
+  btnDevModeCancel.addEventListener('click', () => {
+    window.sfx.click();
+    game.setDevMode(false);
+    overlayDevMode.classList.add('hidden');
+  });
+
   // Boot: Asset Loading Screen -> Title Screen
   window.AssetStore.loadAll((pct, msg) => {
     document.getElementById('loader-fill').style.width = `${pct}%`;
@@ -365,5 +414,21 @@
   }).then(() => {
     selectCharacter(selectedId);
     showScreen('title');
+    if (window.DevMode) {
+      window.DevMode.init({
+        onGrant: () => {
+          game.setDevMode(true);
+          overlayDevMode.classList.add('hidden');
+        },
+        onRequirePassword: () => {
+          game.setDevMode(false);
+          openDevModePrompt('Enter password to bypass obstacles for 1 hour');
+        },
+        onExpire: () => {
+          game.setDevMode(false);
+          openDevModePrompt('1-hour Dev Mode session expired. Enter password again');
+        }
+      });
+    }
   });
 })();

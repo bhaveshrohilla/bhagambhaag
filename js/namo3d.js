@@ -10,6 +10,17 @@ const FBX_PATHS = {
 
 const GAME_MODEL_SCALE = 0.43;
 
+function isMobileDevice() {
+  const isTouch =
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0 ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+    navigator.userAgent || ''
+  );
+  return isMobileUA || (isTouch && Math.min(window.innerWidth, window.innerHeight) <= 900);
+}
+
 class Namo3DController {
   constructor() {
     this.baseModel = null;
@@ -175,24 +186,34 @@ class Namo3DController {
   }
 
   addLights(scene) {
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x334466, 1.75);
+    const mobile = isMobileDevice();
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x334466, mobile ? 1.9 : 1.75);
     scene.add(hemi);
 
     const dir = new THREE.DirectionalLight(0xfff6e0, 1.9);
     dir.position.set(2.5, 4.5, 3.5);
     scene.add(dir);
 
-    const rim = new THREE.DirectionalLight(0x63d8ff, 0.9);
-    rim.position.set(-3, 2, -2);
-    scene.add(rim);
+    if (!mobile) {
+      const rim = new THREE.DirectionalLight(0x63d8ff, 0.9);
+      rim.position.set(-3, 2, -2);
+      scene.add(rim);
+    }
   }
 
   ensurePreview(key, canvas) {
     if (!this.ready || !canvas) return null;
     if (this.previews[key]) return this.previews[key];
 
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const mobile = isMobileDevice();
+    const pixelRatio = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: !mobile,
+      powerPreference: mobile ? 'high-performance' : 'default'
+    });
+    renderer.setPixelRatio(pixelRatio);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
@@ -238,7 +259,10 @@ class Namo3DController {
         const rect = canvas.getBoundingClientRect();
         const w = Math.max(120, Math.floor(rect.width));
         const h = Math.max(120, Math.floor(rect.height));
-        if (canvas.width !== w || canvas.height !== h) {
+        const pr = entry.renderer.getPixelRatio();
+        const targetW = Math.floor(w * pr);
+        const targetH = Math.floor(h * pr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
           entry.renderer.setSize(w, h, false);
           entry.camera.aspect = w / h;
           entry.camera.updateProjectionMatrix();
@@ -266,13 +290,16 @@ class Namo3DController {
     if (!this.ready || !canvas) return null;
     if (this.gameView) return this.gameView;
 
+    const mobile = isMobileDevice();
+    const pixelRatio = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     const renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
-      preserveDrawingBuffer: true
+      antialias: !mobile,
+      powerPreference: mobile ? 'high-performance' : 'default',
+      preserveDrawingBuffer: false
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(pixelRatio);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
@@ -335,7 +362,10 @@ class Namo3DController {
 
     const w = state.w || window.innerWidth;
     const h = state.h || window.innerHeight;
-    if (canvas.width !== w || canvas.height !== h) {
+    const pr = gv.renderer.getPixelRatio();
+    const targetW = Math.floor(w * pr);
+    const targetH = Math.floor(h * pr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
       gv.renderer.setSize(w, h, false);
       gv.camera.aspect = w / h;
       gv.camera.updateProjectionMatrix();

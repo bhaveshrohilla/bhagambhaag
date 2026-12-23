@@ -866,6 +866,47 @@ body.show-touch-controls .touch-controls {
   z-index: 30;
 }
 
+.devmode-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.devmode-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: #f5f8ff;
+  outline: none;
+}
+
+.devmode-input:focus {
+  border-color: var(--accent-orange);
+  background: #ffffff;
+}
+
+.devmode-error {
+  margin: 0;
+  color: #d92d20;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.devmode-error.hidden {
+  display: none;
+}
+
+.powerup-pill.devmode-pill {
+  background: #141c38;
+  color: #6be5ff;
+  border-color: #6be5ff;
+}
+
 .settings-list {
   display: flex;
   flex-direction: column;

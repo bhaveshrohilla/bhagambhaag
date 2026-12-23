@@ -13,6 +13,9 @@ class BhagamGame {
 
     this.character = window.CHARACTERS[0];
     this.settings = { speakReporters: true, mobileControls: true };
+    this.devMode = false;
+    this.isMobile = this.detectMobile();
+    this.isCompactScreen = false;
     this.resetState();
     this.bindInputs();
     this.resize();
@@ -22,15 +25,28 @@ class BhagamGame {
     });
   }
 
+  detectMobile() {
+    const isTouch =
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent || ''
+    );
+    return isMobileUA || (isTouch && Math.min(window.innerWidth, window.innerHeight) <= 900);
+  }
+
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.isMobile = this.detectMobile();
+    const dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     const rect = this.canvas.parentElement.getBoundingClientRect();
     this.w = rect.width || window.innerWidth;
     this.h = rect.height || window.innerHeight;
+    this.isCompactScreen = this.isMobile || this.w < this.h || this.w <= 768;
     this.canvas.width = Math.floor(this.w * dpr);
     this.canvas.height = Math.floor(this.h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingEnabled = !this.isMobile;
   }
 
   resetState() {
@@ -174,7 +190,7 @@ class BhagamGame {
 
     // Scrolling roadside props (trees, streetlamps, shops, milestones) in near-to-mid view
     this.roadsideProps = [];
-    const propCount = 18;
+    const propCount = this.isMobile ? 8 : 18;
     for (let i = 0; i < propCount; i++) {
       const z = (i / propCount) * 1.45;
       this.roadsideProps.push(this.createRoadsideProp(-1, z));
@@ -185,16 +201,17 @@ class BhagamGame {
   createRoadsideProp(side, z = 1.05) {
     const r = Math.random();
     let kind = 'tree';
-    let laneOffset = 2.25 + Math.random() * 0.9;
+    const compact = this.isCompactScreen;
+    let laneOffset = compact ? (1.88 + Math.random() * 0.25) : (2.25 + Math.random() * 0.9);
     if (r < 0.42) {
       kind = 'tree';
-      laneOffset = 2.2 + Math.random() * 0.85;
+      laneOffset = compact ? (1.85 + Math.random() * 0.22) : (2.2 + Math.random() * 0.85);
     } else if (r < 0.66) {
       kind = 'lamp';
-      laneOffset = 1.85;
+      laneOffset = compact ? 1.72 : 1.85;
     } else if (r < 0.88) {
       kind = 'shop';
-      laneOffset = 2.95 + Math.random() * 0.65;
+      laneOffset = compact ? (1.98 + Math.random() * 0.22) : (2.95 + Math.random() * 0.65);
     } else {
       kind = 'milestone';
       laneOffset = 1.92;
@@ -258,6 +275,13 @@ class BhagamGame {
     this.settings = { ...this.settings, ...nextSettings };
     if (!this.settings.speakReporters && window.sfx && typeof window.sfx.stopSpeech === 'function') {
       window.sfx.stopSpeech();
+    }
+  }
+
+  setDevMode(enabled) {
+    this.devMode = Boolean(enabled);
+    if (this.running) {
+      this.updateHUD();
     }
   }
 
@@ -443,7 +467,8 @@ class BhagamGame {
   }
 
   spawnBurst(x, y, color, count = 14) {
-    for (let i = 0; i < count; i++) {
+    const actualCount = this.isMobile ? Math.max(4, Math.ceil(count * 0.4)) : count;
+    for (let i = 0; i < actualCount; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = 80 + Math.random() * 190;
       this.particles.push({
@@ -627,7 +652,7 @@ class BhagamGame {
       const obs = this.obstacles[i];
       obs.z -= this.speed * dt;
 
-      if (obs.z < 0.09 && obs.z > -0.04 && !obs.hit) {
+      if (obs.z < 0.09 && obs.z > -0.04 && !obs.hit && !this.devMode) {
         const laneDist = Math.abs(this.lanePos - obs.lane);
         if (laneDist < 0.44) {
           const clearedJump = obs.kind === 'barrier' && this.jumpY > 0.34;
@@ -747,18 +772,26 @@ class BhagamGame {
       coins: this.coins,
       shield: this.shield,
       magnet: Math.ceil(this.magnetTimer),
-      boost: Math.ceil(this.boostTimer)
+      boost: Math.ceil(this.boostTimer),
+      devMode: this.devMode
     });
+  }
+
+  getHorizonY() {
+    return this.isCompactScreen ? this.h * 0.27 : this.h * 0.25;
   }
 
   // Project normalized (lane, z) -> screen { x, y, scale }
   project(lane, z) {
-    const horizonY = this.h * 0.25;
+    const horizonY = this.getHorizonY();
     const groundY = this.h * 0.94;
     const clampedZ = Math.max(-0.15, z);
-    const p = 1 / (1 + clampedZ * 5.2);
+    const zFactor = this.isCompactScreen ? 3.85 : 5.2;
+    const p = 1 / (1 + clampedZ * zFactor);
     const y = horizonY + (groundY - horizonY) * p;
-    const laneSpread = Math.min(this.w * 0.28, this.h * 0.34) * p;
+    const laneSpread = this.isCompactScreen
+      ? this.w * 0.305 * p
+      : Math.min(this.w * 0.28, this.h * 0.34) * p;
     const x = this.w * 0.5 + lane * laneSpread;
     return { x, y, scale: p };
   }
@@ -798,8 +831,8 @@ class BhagamGame {
     ctx.fillStyle = sky;
     ctx.fillRect(-w * 0.25, -h * 0.25, w * 1.5, h * 1.5);
 
-    // Twinkling stars at night
-    if (nb > 0.04 && this.stars) {
+    // Twinkling stars at night (skipped on mobile for performance)
+    if (!this.isMobile && nb > 0.04 && this.stars) {
       for (const st of this.stars) {
         const tw = 0.55 + 0.45 * Math.sin(this.runPhase * 0.12 + st.phase);
         ctx.fillStyle = `rgba(255, 255, 255, ${nb * tw * 0.9})`;
@@ -815,18 +848,20 @@ class BhagamGame {
     if (nb < 0.98) {
       ctx.save();
       ctx.globalAlpha = 1 - nb;
-      const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 85);
-      sunGlow.addColorStop(0, 'rgba(255, 245, 180, 0.95)');
-      sunGlow.addColorStop(0.45, 'rgba(255, 225, 120, 0.35)');
-      sunGlow.addColorStop(1, 'rgba(255, 225, 120, 0)');
-      ctx.fillStyle = sunGlow;
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 85, 0, Math.PI * 2);
-      ctx.fill();
+      if (!this.isMobile) {
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 85);
+        sunGlow.addColorStop(0, 'rgba(255, 245, 180, 0.95)');
+        sunGlow.addColorStop(0.45, 'rgba(255, 225, 120, 0.35)');
+        sunGlow.addColorStop(1, 'rgba(255, 225, 120, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 85, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.fillStyle = 'rgba(255, 244, 168, 0.95)';
       ctx.beginPath();
-      ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+      ctx.arc(sunX, sunY, this.isMobile ? 24 : 30, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -836,18 +871,20 @@ class BhagamGame {
       ctx.globalAlpha = nb;
       const moonX = w * 0.78;
       const moonY = h * 0.12;
-      const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 68);
-      moonGlow.addColorStop(0, 'rgba(241, 245, 249, 0.9)');
-      moonGlow.addColorStop(0.45, 'rgba(186, 230, 253, 0.28)');
-      moonGlow.addColorStop(1, 'rgba(186, 230, 253, 0)');
-      ctx.fillStyle = moonGlow;
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, 68, 0, Math.PI * 2);
-      ctx.fill();
+      if (!this.isMobile) {
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 68);
+        moonGlow.addColorStop(0, 'rgba(241, 245, 249, 0.9)');
+        moonGlow.addColorStop(0.45, 'rgba(186, 230, 253, 0.28)');
+        moonGlow.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 68, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.fillStyle = '#fef9c3';
       ctx.beginPath();
-      ctx.arc(moonX, moonY, 24, 0, Math.PI * 2);
+      ctx.arc(moonX, moonY, this.isMobile ? 20 : 24, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -856,10 +893,12 @@ class BhagamGame {
       ctx.fillStyle = nb > 0.5
         ? `rgba(148, 163, 184, ${0.78 - nb * 0.52})`
         : 'rgba(255, 255, 255, 0.78)';
-      for (const c of this.clouds) {
+      const cloudLimit = this.isMobile ? 2 : this.clouds.length;
+      for (let ci = 0; ci < cloudLimit; ci++) {
+        const c = this.clouds[ci];
         const cx = (c.x - 0.1) * w;
         const cy = c.y * h;
-        const cs = c.scale * 26;
+        const cs = c.scale * (this.isMobile ? 20 : 26);
         ctx.beginPath();
         ctx.arc(cx, cy, cs, 0, Math.PI * 2);
         ctx.arc(cx + cs * 0.85, cy - cs * 0.25, cs * 0.82, 0, Math.PI * 2);
@@ -872,23 +911,28 @@ class BhagamGame {
     this.drawSkyline(ctx, w, h);
 
     // 2. Ground & Perspective 3-Lane Road
-    const horizonY = this.h * 0.25;
-    const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
-    groundGrad.addColorStop(0, this.lerpHex('#1e8a4a', '#0c381f', nb));
-    groundGrad.addColorStop(0.45, this.lerpHex('#27ae60', '#124f2c', nb));
-    groundGrad.addColorStop(1, this.lerpHex('#1f7a42', '#0b301b', nb));
-    ctx.fillStyle = groundGrad;
+    const horizonY = this.getHorizonY();
+    if (this.isMobile) {
+      ctx.fillStyle = this.lerpHex('#229954', '#104225', nb);
+    } else {
+      const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      groundGrad.addColorStop(0, this.lerpHex('#1e8a4a', '#0c381f', nb));
+      groundGrad.addColorStop(0.45, this.lerpHex('#27ae60', '#124f2c', nb));
+      groundGrad.addColorStop(1, this.lerpHex('#1f7a42', '#0b301b', nb));
+      ctx.fillStyle = groundGrad;
+    }
     ctx.fillRect(-w * 0.25, horizonY, w * 1.5, h * 1.2);
 
     // Unlimited far horizon (FAR_Z = 16.0): far stretch rendered in low-detail for zero GPU overhead
     const FAR_Z = 16.0;
     const DETAIL_Z = 1.25;
 
-    // Sandy / gravel roadside shoulders outside the curbs
+    // Sandy / gravel roadside shoulders outside the curbs (slim border on mobile/compact screens)
+    const shoulderOuter = this.isCompactScreen ? 1.82 : 2.22;
     for (const side of [-1, 1]) {
       const sTopIn = this.project(side * 1.62, FAR_Z);
-      const sTopOut = this.project(side * 2.22, FAR_Z);
-      const sBotOut = this.project(side * 2.22, -0.15);
+      const sTopOut = this.project(side * shoulderOuter, FAR_Z);
+      const sBotOut = this.project(side * shoulderOuter, -0.15);
       const sBotIn = this.project(side * 1.62, -0.15);
       ctx.fillStyle = this.lerpHex('#c2a676', '#594c36', nb);
       ctx.beginPath();
@@ -900,29 +944,31 @@ class BhagamGame {
       ctx.fill();
     }
 
-    // Scrolling ground grass & gravel texture strips (near/mid detail only)
+    // Scrolling ground grass & gravel texture strips (desktop only; keeps mobile clean & fast)
     const segStep = 1 / 14;
     const texSegs = 20;
-    for (let i = 0; i < texSegs; i++) {
-      const z0 = (i - this.scrollOffset) * segStep;
-      const z1 = (i + 0.45 - this.scrollOffset) * segStep;
-      if (z1 < -0.15 || z0 > DETAIL_Z) continue;
-      const cz0 = Math.max(-0.15, z0);
-      const cz1 = Math.min(DETAIL_Z, z1);
-      if (i % 2 === 0) {
-        for (const side of [-1, 1]) {
-          const p0 = this.project(side * 2.35, cz0);
-          const p1 = this.project(side * 4.5, cz0);
-          const p2 = this.project(side * 4.5, cz1);
-          const p3 = this.project(side * 2.35, cz1);
-          ctx.fillStyle = 'rgba(14, 78, 40, 0.16)';
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.lineTo(p3.x, p3.y);
-          ctx.closePath();
-          ctx.fill();
+    if (!this.isMobile && !this.isCompactScreen) {
+      for (let i = 0; i < texSegs; i++) {
+        const z0 = (i - this.scrollOffset) * segStep;
+        const z1 = (i + 0.45 - this.scrollOffset) * segStep;
+        if (z1 < -0.15 || z0 > DETAIL_Z) continue;
+        const cz0 = Math.max(-0.15, z0);
+        const cz1 = Math.min(DETAIL_Z, z1);
+        if (i % 2 === 0) {
+          for (const side of [-1, 1]) {
+            const p0 = this.project(side * 2.35, cz0);
+            const p1 = this.project(side * 4.5, cz0);
+            const p2 = this.project(side * 4.5, cz1);
+            const p3 = this.project(side * 2.35, cz1);
+            ctx.fillStyle = 'rgba(14, 78, 40, 0.16)';
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineTo(p3.x, p3.y);
+            ctx.closePath();
+            ctx.fill();
+          }
         }
       }
     }
@@ -933,11 +979,15 @@ class BhagamGame {
     const br = this.project(1.5, -0.15);
     const bl = this.project(-1.5, -0.15);
 
-    const roadGrad = ctx.createLinearGradient(0, horizonY, 0, h);
-    roadGrad.addColorStop(0, '#475569');
-    roadGrad.addColorStop(0.25, '#333b52');
-    roadGrad.addColorStop(1, '#1e2436');
-    ctx.fillStyle = roadGrad;
+    if (this.isMobile) {
+      ctx.fillStyle = '#2b3348';
+    } else {
+      const roadGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      roadGrad.addColorStop(0, '#475569');
+      roadGrad.addColorStop(0.25, '#333b52');
+      roadGrad.addColorStop(1, '#1e2436');
+      ctx.fillStyle = roadGrad;
+    }
     ctx.beginPath();
     ctx.moveTo(tl.x, tl.y);
     ctx.lineTo(tr.x, tr.y);
@@ -946,62 +996,64 @@ class BhagamGame {
     ctx.closePath();
     ctx.fill();
 
-    // Far low-detail coarse road bands (z = 1.25 .. 16.0, just 4 cheap quads)
-    const farBands = [
-      [1.25, 2.2],
-      [2.8, 4.5],
-      [5.5, 9.0],
-      [10.5, 16.0]
-    ];
-    for (const [fz0, fz1] of farBands) {
-      const f0 = this.project(-1.45, fz0);
-      const f1 = this.project(1.45, fz0);
-      const f2 = this.project(1.45, fz1);
-      const f3 = this.project(-1.45, fz1);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
-      ctx.beginPath();
-      ctx.moveTo(f0.x, f0.y);
-      ctx.lineTo(f1.x, f1.y);
-      ctx.lineTo(f2.x, f2.y);
-      ctx.lineTo(f3.x, f3.y);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Subtle worn tire-track texture along all 3 lanes (hi-res near/mid)
-    for (const laneCenter of [-1, 0, 1]) {
-      for (const offset of [-0.18, 0.18]) {
-        const tPt = this.project(laneCenter + offset, DETAIL_Z);
-        const bPt = this.project(laneCenter + offset, -0.15);
-        ctx.strokeStyle = 'rgba(12, 16, 28, 0.22)';
-        ctx.lineWidth = Math.max(1.5, 12 * bPt.scale);
+    // Far low-detail coarse road bands & tire-track details (desktop only)
+    if (!this.isMobile) {
+      const farBands = [
+        [1.25, 2.2],
+        [2.8, 4.5],
+        [5.5, 9.0],
+        [10.5, 16.0]
+      ];
+      for (const [fz0, fz1] of farBands) {
+        const f0 = this.project(-1.45, fz0);
+        const f1 = this.project(1.45, fz0);
+        const f2 = this.project(1.45, fz1);
+        const f3 = this.project(-1.45, fz1);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
         ctx.beginPath();
-        ctx.moveTo(tPt.x, tPt.y);
-        ctx.lineTo(bPt.x, bPt.y);
-        ctx.stroke();
+        ctx.moveTo(f0.x, f0.y);
+        ctx.lineTo(f1.x, f1.y);
+        ctx.lineTo(f2.x, f2.y);
+        ctx.lineTo(f3.x, f3.y);
+        ctx.closePath();
+        ctx.fill();
       }
-    }
 
-    // Subtle scrolling asphalt grain bands (hi-res near/mid)
-    for (let i = 0; i < texSegs; i++) {
-      if (i % 3 !== 0) continue;
-      const z0 = (i - this.scrollOffset) * segStep;
-      const z1 = (i + 0.25 - this.scrollOffset) * segStep;
-      if (z1 < -0.15 || z0 > DETAIL_Z) continue;
-      const cz0 = Math.max(-0.15, z0);
-      const cz1 = Math.min(DETAIL_Z, z1);
-      const a0 = this.project(-1.45, cz0);
-      const a1 = this.project(1.45, cz0);
-      const a2 = this.project(1.45, cz1);
-      const a3 = this.project(-1.45, cz1);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
-      ctx.beginPath();
-      ctx.moveTo(a0.x, a0.y);
-      ctx.lineTo(a1.x, a1.y);
-      ctx.lineTo(a2.x, a2.y);
-      ctx.lineTo(a3.x, a3.y);
-      ctx.closePath();
-      ctx.fill();
+      // Subtle worn tire-track texture along all 3 lanes (hi-res near/mid)
+      for (const laneCenter of [-1, 0, 1]) {
+        for (const offset of [-0.18, 0.18]) {
+          const tPt = this.project(laneCenter + offset, DETAIL_Z);
+          const bPt = this.project(laneCenter + offset, -0.15);
+          ctx.strokeStyle = 'rgba(12, 16, 28, 0.22)';
+          ctx.lineWidth = Math.max(1.5, 12 * bPt.scale);
+          ctx.beginPath();
+          ctx.moveTo(tPt.x, tPt.y);
+          ctx.lineTo(bPt.x, bPt.y);
+          ctx.stroke();
+        }
+      }
+
+      // Subtle scrolling asphalt grain bands (hi-res near/mid)
+      for (let i = 0; i < texSegs; i++) {
+        if (i % 3 !== 0) continue;
+        const z0 = (i - this.scrollOffset) * segStep;
+        const z1 = (i + 0.25 - this.scrollOffset) * segStep;
+        if (z1 < -0.15 || z0 > DETAIL_Z) continue;
+        const cz0 = Math.max(-0.15, z0);
+        const cz1 = Math.min(DETAIL_Z, z1);
+        const a0 = this.project(-1.45, cz0);
+        const a1 = this.project(1.45, cz0);
+        const a2 = this.project(1.45, cz1);
+        const a3 = this.project(-1.45, cz1);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        ctx.beginPath();
+        ctx.moveTo(a0.x, a0.y);
+        ctx.lineTo(a1.x, a1.y);
+        ctx.lineTo(a2.x, a2.y);
+        ctx.lineTo(a3.x, a3.y);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     // Subtle distinct shading for the center lane (-0.5..0.5) all the way to FAR_Z
@@ -1160,7 +1212,7 @@ class BhagamGame {
   }
 
   drawSkyline(ctx, w, h) {
-    const base = h * 0.25;
+    const base = this.getHorizonY();
 
     // Distant hazy hills behind buildings
     ctx.fillStyle = 'rgba(20, 58, 128, 0.38)';
@@ -1192,7 +1244,9 @@ class BhagamGame {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
       ctx.fillRect(bx - 1, by, bw + 2, 3);
 
-      // Rooftop details
+      // Rooftop details & window grid (skipped on mobile for smooth FPS)
+      if (this.isMobile) continue;
+
       if (b.roof === 'tank') {
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(bx + bw * 0.22, by - 9, Math.max(6, bw * 0.24), 9);
@@ -1238,23 +1292,28 @@ class BhagamGame {
 
   drawRoadsideProp(ctx, prop) {
     const { x, y, scale } = this.project(prop.lane, prop.z);
-    const s = scale * prop.scaleVar;
+    const propScaleFactor = this.isCompactScreen ? 0.58 : 1.0;
+    const s = scale * prop.scaleVar * propScaleFactor;
     if (s < 0.06) return;
 
     ctx.save();
     if (prop.kind === 'tree') {
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
-      ctx.beginPath();
-      ctx.ellipse(x, y, 26 * s, 7 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (!this.isMobile) {
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 26 * s, 7 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Trunk
       ctx.fillStyle = '#6b4423';
-      ctx.strokeStyle = '#12172b';
-      ctx.lineWidth = Math.max(1, 2 * s);
       ctx.fillRect(x - 6 * s, y - 58 * s, 12 * s, 58 * s);
-      ctx.strokeRect(x - 6 * s, y - 58 * s, 12 * s, 58 * s);
+      if (!this.isMobile) {
+        ctx.strokeStyle = '#12172b';
+        ctx.lineWidth = Math.max(1, 2 * s);
+        ctx.strokeRect(x - 6 * s, y - 58 * s, 12 * s, 58 * s);
+      }
 
       // Foliage clusters
       const greens = [
@@ -1262,17 +1321,24 @@ class BhagamGame {
         ['#166534', '#16a34a', '#86efac'],
         ['#14532d', '#15803d', '#4ade80']
       ][prop.treeVariant];
-      const blobs = [
-        { dx: 0, dy: -74, r: 28, c: greens[0] },
-        { dx: -18, dy: -62, r: 21, c: greens[1] },
-        { dx: 18, dy: -60, r: 21, c: greens[1] },
-        { dx: -4, dy: -84, r: 20, c: greens[2] }
-      ];
-      for (const bl of blobs) {
-        ctx.fillStyle = bl.c;
+      if (this.isMobile) {
+        ctx.fillStyle = greens[0];
         ctx.beginPath();
-        ctx.arc(x + bl.dx * s, y + bl.dy * s, bl.r * s, 0, Math.PI * 2);
+        ctx.arc(x, y - 72 * s, 26 * s, 0, Math.PI * 2);
         ctx.fill();
+      } else {
+        const blobs = [
+          { dx: 0, dy: -74, r: 28, c: greens[0] },
+          { dx: -18, dy: -62, r: 21, c: greens[1] },
+          { dx: 18, dy: -60, r: 21, c: greens[1] },
+          { dx: -4, dy: -84, r: 20, c: greens[2] }
+        ];
+        for (const bl of blobs) {
+          ctx.fillStyle = bl.c;
+          ctx.beginPath();
+          ctx.arc(x + bl.dx * s, y + bl.dy * s, bl.r * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     } else if (prop.kind === 'lamp') {
       // Highway streetlight pole curving toward the road

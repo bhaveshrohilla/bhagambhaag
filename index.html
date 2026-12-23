@@ -158,7 +158,7 @@
       <div class="game-hud">
         <div class="hud-left">
           <div class="hud-chip">
-            <span class="hud-label">SCORE</span>
+            <span class="pill-icon" title="Score" aria-label="Score">🏆</span>
             <span id="hud-score" class="hud-val">0</span>
           </div>
           <div class="hud-chip coin-chip">
@@ -261,12 +261,38 @@
         </div>
       </div>
     </div>
+
+    <!-- Dev Mode Password Overlay (shown only with ?devmode=01) -->
+    <div id="overlay-devmode" class="modal-overlay settings-overlay hidden">
+      <div class="modal-card">
+        <div class="badge-pill">DEVELOPER ACCESS</div>
+        <h2 class="modal-title">DEV MODE</h2>
+        <p class="modal-sub" id="devmode-sub">Enter password to bypass obstacles for 1 hour</p>
+
+        <form id="devmode-form" class="devmode-form" autocomplete="off">
+          <input
+            id="devmode-password"
+            class="devmode-input"
+            type="password"
+            placeholder="Enter Dev Mode password"
+            aria-label="Dev Mode password"
+            required
+          />
+          <p id="devmode-error" class="devmode-error hidden" role="alert"></p>
+          <div class="modal-actions">
+            <button id="btn-devmode-unlock" type="submit" class="btn-arcade btn-primary">🔓 UNLOCK DEV MODE</button>
+            <button id="btn-devmode-cancel" type="button" class="btn-arcade btn-small">PLAY NORMAL</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="js/namo3d.js"></script>
   <script src="js/characters.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/assets.js"></script>
+  <script src="js/devmode.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>
